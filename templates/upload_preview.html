@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+
+{% block title %}업로드 미리보기 - 소비생활패턴분석{% endblock %}
+
+{% block content %}
+<section class="panel">
+    <div class="section-header">
+        <div>
+            <p class="eyebrow">검수 단계</p>
+            <h2>추출 결과 미리보기</h2>
+            <p class="section-desc">저장 전 날짜, 사용처, 금액, 결제수단을 확인하고 잘못된 값은 직접 수정하세요.</p>
+        </div>
+        <a class="button" href="{{ url_for('upload_csv') }}">다시 업로드</a>
+    </div>
+
+    <div class="info-box">
+        <strong>{{ meta.source_type or "업로드" }} 파일: {{ meta.filename or "-" }}</strong>
+        <p>{{ meta.message or "추출 결과를 확인해주세요." }}</p>
+    </div>
+
+    <form method="post" class="preview-form">
+        <input type="hidden" name="row_count" value="{{ rows|length }}">
+
+        <div class="table-wrap">
+            <table class="expense-table preview-table">
+                <thead>
+                    <tr>
+                        <th>저장</th>
+                        <th>날짜</th>
+                        <th>사용처</th>
+                        <th>금액</th>
+                        <th>카테고리</th>
+                        <th>결제수단</th>
+                        <th>메모/원본</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in rows %}
+                        {% set index = loop.index0 %}
+                        <tr>
+                            <td>
+                                <input type="checkbox" name="include_{{ index }}" checked>
+                            </td>
+                            <td>
+                                <input type="date" name="spent_on_{{ index }}" value="{{ row.spent_on }}">
+                                {% if errors.get(index, {}).get("spent_on") %}
+                                    <span class="error-message">{{ errors[index].spent_on }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <input type="text" name="place_{{ index }}" value="{{ row.place }}" placeholder="예: 스타벅스">
+                                {% if errors.get(index, {}).get("place") %}
+                                    <span class="error-message">{{ errors[index].place }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <input type="number" name="amount_{{ index }}" value="{{ row.amount }}" min="1" step="1" placeholder="12000">
+                                {% if errors.get(index, {}).get("amount") %}
+                                    <span class="error-message">{{ errors[index].amount }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <select name="category_{{ index }}">
+                                    <option value="">자동분류</option>
+                                    {% for category in categories %}
+                                        <option value="{{ category }}" {% if row.category == category %}selected{% endif %}>{{ category }}</option>
+                                    {% endfor %}
+                                </select>
+                                {% if errors.get(index, {}).get("category") %}
+                                    <span class="error-message">{{ errors[index].category }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <select name="payment_method_{{ index }}">
+                                    <option value="">선택하세요</option>
+                                    {% for payment_method in payment_methods %}
+                                        <option value="{{ payment_method }}" {% if row.payment_method == payment_method %}selected{% endif %}>{{ payment_method }}</option>
+                                    {% endfor %}
+                                </select>
+                                {% if errors.get(index, {}).get("payment_method") %}
+                                    <span class="error-message">{{ errors[index].payment_method }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <textarea name="memo_{{ index }}" rows="2">{{ row.memo }}</textarea>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="form-actions preview-actions">
+            <button class="button primary" type="submit">확인한 항목 저장</button>
+            <a class="button" href="{{ url_for('upload_csv') }}">취소</a>
+        </div>
+    </form>
+</section>
+{% endblock %}

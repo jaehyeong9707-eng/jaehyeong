@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+
+{% block title %}분석 - 소비생활패턴분석{% endblock %}
+
+{% block content %}
+<section class="panel">
+    <div class="section-header">
+        <div>
+            <p class="eyebrow">분석 대시보드</p>
+            <h2>소비 패턴 분석</h2>
+            <p class="section-desc">카테고리, 월별 추이, 고정/변동 지출을 안정적인 차트 영역 안에서 확인합니다.</p>
+        </div>
+        <a class="button primary" href="{{ url_for('new_expense') }}">소비 추가</a>
+    </div>
+
+    <div class="summary-grid compact-grid">
+        <article class="summary-card">
+            <span>평균 소비 금액</span>
+            <strong>{{ average|won }}</strong>
+        </article>
+        <article class="summary-card">
+            <span>최근 7일 합계</span>
+            <strong>{{ period_7.total_amount|won }}</strong>
+            <small>{{ period_7.count }}건</small>
+        </article>
+        <article class="summary-card">
+            <span>최근 30일 합계</span>
+            <strong>{{ period_30.total_amount|won }}</strong>
+            <small>{{ period_30.count }}건</small>
+        </article>
+        <article class="summary-card">
+            <span>소비 건수</span>
+            <strong>{{ summary.count }}건</strong>
+        </article>
+    </div>
+</section>
+
+<section class="panel">
+    <div class="section-header">
+        <div>
+            <p class="eyebrow">월별 카테고리 분석</p>
+            <h2>{{ selected_analysis_month }} 카테고리별 지출</h2>
+            <p class="section-desc">선택한 달에 카페, 식비, 교통 같은 카테고리별로 얼마를 썼는지 확인합니다.</p>
+        </div>
+        <form class="month-select-form" method="get" action="{{ url_for('analysis') }}">
+            <label>
+                <span>분석 월</span>
+                <select name="month" onchange="this.form.submit()">
+                    {% for month in available_months %}
+                        <option value="{{ month }}" {% if month == selected_analysis_month %}selected{% endif %}>{{ month }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+        </form>
+    </div>
+
+    <div class="monthly-insight-grid">
+        <article class="analysis-metric">
+            <span>선택 월 총 지출</span>
+            <strong>{{ month_category_insights.total|won }}</strong>
+        </article>
+        <article class="analysis-metric">
+            <span>선택 월 지출 건수</span>
+            <strong>{{ month_category_insights.count }}건</strong>
+        </article>
+        <article class="analysis-metric">
+            <span>가장 큰 카테고리</span>
+            {% if month_category_insights.top_category %}
+                <strong>{{ month_category_insights.top_category.category }}</strong>
+                <small>{{ month_category_insights.top_share }}%</small>
+            {% else %}
+                <strong>기록 없음</strong>
+            {% endif %}
+        </article>
+    </div>
+</section>
+
+<section class="chart-grid">
+    <article class="panel chart-card">
+        <h2>{{ selected_analysis_month }} 카테고리별 지출 합계</h2>
+        {% if chart_data["monthCategory"]["values"] %}
+            <div class="chart-frame">
+                <canvas id="monthCategoryChart"></canvas>
+            </div>
+            <div class="category-summary analysis-rank-list">
+                {% for item in month_category_summary[:8] %}
+                    <div class="category-row">
+                        <span class="badge">{{ item.category }}</span>
+                        <span>{{ item.count }}건</span>
+                        <strong>{{ item.total_amount|won }}</strong>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state compact"><p>선택한 달의 카테고리별 지출 데이터가 없습니다.</p></div>
+        {% endif %}
+    </article>
+
+    <article class="panel chart-card">
+        <h2>최근 6개월 주요 카테고리 흐름</h2>
+        {% if chart_data["monthlyCategoryStack"]["datasets"] %}
+            <div class="chart-frame">
+                <canvas id="monthlyCategoryStackChart"></canvas>
+            </div>
+        {% else %}
+            <div class="empty-state compact"><p>월별 카테고리 흐름을 그릴 데이터가 없습니다.</p></div>
+        {% endif %}
+    </article>
+
+    <article class="panel chart-card">
+        <h2>전체 카테고리별 지출 비율</h2>
+        {% if chart_data["category"]["values"] %}
+            <div class="chart-frame">
+                <canvas id="categoryChart"></canvas>
+            </div>
+        {% else %}
+            <div class="empty-state compact"><p>차트를 그릴 소비 데이터가 없습니다.</p></div>
+        {% endif %}
+    </article>
+
+    <article class="panel chart-card">
+        <h2>월별 지출 추이</h2>
+        {% if chart_data["monthly"]["values"] %}
+            <div class="chart-frame">
+                <canvas id="monthlyChart"></canvas>
+            </div>
+        {% else %}
+            <div class="empty-state compact"><p>월별 지출 데이터가 없습니다.</p></div>
+        {% endif %}
+    </article>
+
+    <article class="panel chart-card">
+        <h2>고정지출 vs 변동지출</h2>
+        {% if chart_data["type"]["values"] %}
+            <div class="chart-frame">
+                <canvas id="typeChart"></canvas>
+            </div>
+        {% else %}
+            <div class="empty-state compact"><p>지출 구분 데이터가 없습니다.</p></div>
+        {% endif %}
+    </article>
+
+    <article class="panel feedback-card">
+        <h2>소비 피드백</h2>
+        <div class="feedback-list">
+            {% for message in feedback %}
+                <p>{{ message }}</p>
+            {% endfor %}
+        </div>
+    </article>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    window.CHART_DATA = {{ chart_data|tojson }};
+</script>
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block title %}예산 - 소비생활패턴분석{% endblock %}
+
+{% block content %}
+<section class="panel">
+    <div class="section-header">
+        <div>
+            <p class="eyebrow">예산 관리</p>
+            <h2>카테고리별 월 예산</h2>
+            <p class="section-desc">이번 달 지출과 비교해 80% 이상은 주의, 100% 초과는 초과로 표시합니다.</p>
+        </div>
+    </div>
+
+    <div class="budget-recommend-actions">
+        <form method="post">
+            <input type="hidden" name="action" value="average">
+            <button class="button" type="submit">전월 기록으로 추천 예산 적용</button>
+        </form>
+        <form method="post">
+            <input type="hidden" name="action" value="ai">
+            <button class="button" type="submit" {% if not gemini_status.available %}disabled{% endif %}>AI 추천 예산 적용</button>
+        </form>
+        {% if not gemini_status.available %}
+            <span class="budget-help">Gemini API 키가 있으면 AI 추천을 사용할 수 있습니다.</span>
+        {% endif %}
+    </div>
+
+    <form method="post" class="budget-form">
+        <input type="hidden" name="action" value="manual">
+        <div class="budget-grid">
+            {% for item in budget_status %}
+                <label class="budget-card {{ item.status }}">
+                    <span class="budget-card-header">
+                        <strong>{{ item.category }}</strong>
+                        <em class="budget-source {{ item.source }}">{{ item.source_label }}</em>
+                    </span>
+                    <input type="number" name="{{ item.category }}" min="0" step="1000" value="{{ item.monthly_limit }}">
+                    <small>사용 {{ item.spent_amount|won }} · {{ item.usage_rate }}% · {{ item.message }}</small>
+                    <div class="progress">
+                        <span style="width: {{ [item.usage_rate, 100]|min }}%"></span>
+                    </div>
+                </label>
+            {% endfor %}
+        </div>
+        <div class="form-actions">
+            <button class="button primary" type="submit">예산 저장</button>
+        </div>
+    </form>
+</section>
+{% endblock %}

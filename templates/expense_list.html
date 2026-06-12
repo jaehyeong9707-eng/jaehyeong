@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+
+{% block title %}소비 목록 - 소비생활패턴분석{% endblock %}
+
+{% block content %}
+<section class="panel">
+    <div class="section-header">
+        <div>
+            <p class="eyebrow">소비 관리</p>
+            <h2>소비 목록</h2>
+            <p class="section-desc">검색, 필터, 정렬로 필요한 소비 내역을 빠르게 찾을 수 있습니다.</p>
+        </div>
+        <a class="button primary" href="{{ url_for('new_expense') }}">새 소비 추가</a>
+    </div>
+
+    <form class="filter-panel" method="get">
+        <label>
+            검색
+            <input type="search" name="q" value="{{ filters.q }}" placeholder="사용처, 카테고리, 메모 검색">
+        </label>
+
+        <label>
+            카테고리
+            <select name="category">
+                <option value="">전체</option>
+                {% for category in categories %}
+                    <option value="{{ category }}" {% if filters.category == category %}selected{% endif %}>{{ category }}</option>
+                {% endfor %}
+            </select>
+        </label>
+
+        <label>
+            결제수단
+            <select name="payment_method">
+                <option value="">전체</option>
+                {% for payment_method in payment_methods %}
+                    <option value="{{ payment_method }}" {% if filters.payment_method == payment_method %}selected{% endif %}>{{ payment_method }}</option>
+                {% endfor %}
+            </select>
+        </label>
+
+        <label>
+            정렬
+            <select name="sort">
+                {% for key, option in sort_options.items() %}
+                    <option value="{{ key }}" {% if filters.sort == key %}selected{% endif %}>{{ option[0] }}</option>
+                {% endfor %}
+            </select>
+        </label>
+
+        <div class="filter-actions">
+            <button class="button primary" type="submit">적용</button>
+            <a class="button" href="{{ url_for('expense_list') }}">초기화</a>
+        </div>
+    </form>
+
+    <div class="list-summary">
+        <span>표시된 내역 {{ filtered_summary.count }}건</span>
+        <strong>{{ filtered_summary.total_amount|won }}</strong>
+    </div>
+
+    {% if expenses %}
+        <div class="table-wrap">
+            <table class="expense-table">
+                <thead>
+                    <tr>
+                        <th>날짜</th>
+                        <th>사용처</th>
+                        <th>카테고리</th>
+                        <th>결제수단</th>
+                        <th class="number-cell">금액</th>
+                        <th>메모</th>
+                        <th class="action-cell">관리</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for expense in expenses %}
+                        <tr>
+                            <td class="date-cell">{{ expense.spent_on }}</td>
+                            <td><strong>{{ expense.place }}</strong></td>
+                            <td><span class="badge">{{ expense.category }}</span></td>
+                            <td>{{ expense.payment_method }}</td>
+                            <td class="number-cell">{{ expense.amount|won }}</td>
+                            <td class="memo-cell">{{ expense.memo or "-" }}</td>
+                            <td class="action-cell">
+                                <a class="button small" href="{{ url_for('edit_expense', expense_id=expense.id) }}">수정</a>
+                                <form class="inline-form" method="post" action="{{ url_for('delete_expense', expense_id=expense.id) }}">
+                                    <button class="button small danger" type="submit" data-confirm="이 소비 내역을 삭제할까요?">삭제</button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="empty-state">
+            {% if filters.q or filters.category or filters.payment_method %}
+                <p>조건에 맞는 소비 내역이 없습니다.</p>
+                <a class="button" href="{{ url_for('expense_list') }}">전체 목록 보기</a>
+            {% else %}
+                <p>아직 입력된 소비 내역이 없습니다. 첫 소비를 추가해보세요.</p>
+                <a class="button primary" href="{{ url_for('new_expense') }}">첫 소비 추가</a>
+            {% endif %}
+        </div>
+    {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,217 @@
+{% extends "base.html" %}
+
+{% block title %}대시보드 - 소비생활패턴분석{% endblock %}
+
+{% block content %}
+<section class="hero">
+    <div class="hero-copy">
+        <p class="eyebrow">소비 패턴 대시보드</p>
+        <h2>내 소비 흐름을 기록하고 분석하세요</h2>
+        <p>소비를 입력하면 홈, 분석, 예산 화면에서 지출 패턴과 예산 상태를 한눈에 볼 수 있습니다.</p>
+        <div class="actions">
+            <a class="button primary" href="{{ url_for('new_expense') }}">새 소비 추가</a>
+            <a class="button" href="{{ url_for('analysis') }}">차트 분석 보기</a>
+        </div>
+    </div>
+</section>
+
+<section class="summary-grid" aria-label="핵심 요약">
+    <article class="summary-card">
+        <span>총 소비 건수</span>
+        <strong>{{ summary.count }}건</strong>
+    </article>
+    <article class="summary-card">
+        <span>총 지출 금액</span>
+        <strong>{{ summary.total_amount|won }}</strong>
+    </article>
+    <article class="summary-card">
+        <span>최근 7일 소비</span>
+        <strong>{{ period_7.total_amount|won }}</strong>
+        <small>{{ period_7.count }}건</small>
+    </article>
+    <article class="summary-card">
+        <span>최근 30일 소비</span>
+        <strong>{{ period_30.total_amount|won }}</strong>
+        <small>{{ period_30.count }}건</small>
+    </article>
+    <article class="summary-card">
+        <span>평균 소비 금액</span>
+        <strong>{{ average|won }}</strong>
+    </article>
+    <article class="summary-card">
+        <span>가장 최근 소비</span>
+        {% if recent_expense %}
+            <strong>{{ recent_expense.place }}</strong>
+            <small>{{ recent_expense.spent_on }} · {{ recent_expense.amount|won }}</small>
+        {% else %}
+            <strong>아직 없음</strong>
+            <small>첫 소비를 기록해보세요.</small>
+        {% endif %}
+    </article>
+    <article class="summary-card">
+        <span>최다 지출 카테고리</span>
+        {% if top_category %}
+            <strong>{{ top_category.category }}</strong>
+            <small>{{ top_category.total_amount|won }}</small>
+        {% else %}
+            <strong>아직 없음</strong>
+            <small>데이터가 쌓이면 표시됩니다.</small>
+        {% endif %}
+    </article>
+    <article class="summary-card">
+        <span>고정 / 변동 지출</span>
+        <strong>{{ type_summary["고정지출"].total_amount|won }}</strong>
+        <small>변동 {{ type_summary["변동지출"].total_amount|won }}</small>
+    </article>
+</section>
+
+<section class="panel expense-calendar-panel">
+    <div class="section-header">
+        <div>
+            <p class="eyebrow">월간 달력</p>
+            <h2>날짜별 지출 흐름</h2>
+            <p class="section-desc">선택한 달 어느 날에 지출이 몰렸는지 한눈에 확인합니다.</p>
+        </div>
+        <div class="calendar-month-summary">
+            <div class="calendar-month-nav" aria-label="달력 월 이동">
+                <a class="calendar-nav-button" href="{{ url_for('index', month=expense_calendar.previous_month) }}" aria-label="이전 달">&lsaquo;</a>
+                <strong>{{ expense_calendar.label }}</strong>
+                <a class="calendar-nav-button" href="{{ url_for('index', month=expense_calendar.next_month) }}" aria-label="다음 달">&rsaquo;</a>
+            </div>
+            <span>{{ expense_calendar.month_total|won }} · {{ expense_calendar.active_days }}일 기록</span>
+            {% if not expense_calendar.is_current_month %}
+                <a class="calendar-current-link" href="{{ url_for('index', month=expense_calendar.current_month) }}">이번 달로 돌아가기</a>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="expense-calendar" aria-label="{{ expense_calendar.label }} 지출 달력">
+        {% for label in expense_calendar.weekday_labels %}
+            <div class="calendar-weekday">{{ label }}</div>
+        {% endfor %}
+
+        {% for week in expense_calendar.weeks %}
+            {% for day in week %}
+                <button
+                    class="calendar-day{% if not day.in_month %} is-muted{% endif %}{% if day.is_today %} is-today{% endif %}{% if day.date == expense_calendar.selected_date %} is-selected{% endif %}{% if day.total %} has-expense{% endif %}"
+                    type="button"
+                    data-calendar-day="{{ day.date }}"
+                    {% if not day.in_month %}tabindex="-1"{% endif %}
+                >
+                    <span class="calendar-day-number">{{ day.day }}</span>
+                    {% if day.in_month %}
+                        {% if day.total %}
+                            <strong>지출 {{ day.total|won }}</strong>
+                            <small>{{ day.count }}건</small>
+                        {% else %}
+                            <span class="calendar-empty">지출 0원</span>
+                        {% endif %}
+                    {% endif %}
+                </button>
+            {% endfor %}
+        {% endfor %}
+    </div>
+
+    <div class="calendar-detail-list">
+        {% for week in expense_calendar.weeks %}
+            {% for day in week %}
+                {% if day.in_month %}
+                    <div class="calendar-detail{% if day.date != expense_calendar.selected_date %} is-hidden{% endif %}" data-calendar-detail="{{ day.date }}">
+                        <div class="calendar-detail-header">
+                            <strong>{{ day.date }}</strong>
+                            <span>{{ day.total|won }} · {{ day.count }}건</span>
+                        </div>
+                        {% if day.expenses %}
+                            <div class="mini-list">
+                                {% for expense in day.expenses %}
+                                    <a class="mini-row" href="{{ url_for('edit_expense', expense_id=expense.id) }}">
+                                        <span>
+                                            <strong>{{ expense.place }}</strong>
+                                            <small>{{ expense.category }} · {{ expense.payment_method }}</small>
+                                        </span>
+                                        <b>{{ expense.amount|won }}</b>
+                                    </a>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <div class="empty-state compact">
+                                <p>이 날짜에는 기록된 지출이 없습니다.</p>
+                            </div>
+                        {% endif %}
+                    </div>
+                {% endif %}
+            {% endfor %}
+        {% endfor %}
+    </div>
+</section>
+
+<section class="panel">
+    <div class="section-header">
+        <div>
+            <p class="eyebrow">소비 피드백</p>
+            <h2>오늘의 분석 코멘트</h2>
+        </div>
+    </div>
+    <div class="feedback-list">
+        {% for message in feedback %}
+            <p>{{ message }}</p>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="content-grid">
+    <article class="panel">
+        <div class="section-header">
+            <div>
+                <p class="eyebrow">최근 기록</p>
+                <h2>최근 소비 5건</h2>
+            </div>
+            <a class="button small" href="{{ url_for('expense_list') }}">전체 보기</a>
+        </div>
+
+        {% if recent_expenses %}
+            <div class="mini-list">
+                {% for expense in recent_expenses %}
+                    <a class="mini-row" href="{{ url_for('edit_expense', expense_id=expense.id) }}">
+                        <span>
+                            <strong>{{ expense.place }}</strong>
+                            <small>{{ expense.spent_on }} · {{ expense.category }} · {{ expense.payment_method }}</small>
+                        </span>
+                        <b>{{ expense.amount|won }}</b>
+                    </a>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state compact">
+                <p>아직 기록된 소비가 없습니다.</p>
+                <a class="button primary" href="{{ url_for('new_expense') }}">첫 소비 추가</a>
+            </div>
+        {% endif %}
+    </article>
+
+    <article class="panel">
+        <div class="section-header">
+            <div>
+                <p class="eyebrow">카테고리</p>
+                <h2>지출 요약</h2>
+            </div>
+        </div>
+
+        {% if category_summary %}
+            <div class="category-summary">
+                {% for item in category_summary[:8] %}
+                    <div class="category-row">
+                        <span class="badge">{{ item.category }}</span>
+                        <span>{{ item.count }}건</span>
+                        <strong>{{ item.total_amount|won }}</strong>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state compact">
+                <p>소비를 입력하면 카테고리 요약이 표시됩니다.</p>
+            </div>
+        {% endif %}
+    </article>
+</section>
+{% endblock %}

@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+
+{% block title %}{{ form_title }} - 소비생활패턴분석{% endblock %}
+
+{% block content %}
+<section class="panel">
+    <div class="section-header">
+        <div>
+            <p class="eyebrow">소비 입력</p>
+            <h2>{{ form_title }}</h2>
+            <p class="section-desc">{{ help_text }}</p>
+        </div>
+        <a class="button" href="{{ url_for('expense_list') }}">목록으로</a>
+    </div>
+
+    {% if errors %}
+        <div class="error-summary">
+            <strong>입력 내용을 다시 확인해주세요.</strong>
+            <p>빨간 안내 문구가 있는 항목을 고치면 저장할 수 있습니다.</p>
+        </div>
+    {% endif %}
+
+    <form class="expense-form" method="post" novalidate>
+        <label>
+            날짜
+            <input type="date" name="spent_on" value="{{ expense.spent_on }}" required>
+            {% if errors.spent_on %}
+                <span class="error-message">{{ errors.spent_on }}</span>
+            {% endif %}
+        </label>
+
+        <label>
+            금액
+            <input type="number" name="amount" min="1" step="1" inputmode="numeric" value="{{ expense.amount }}" placeholder="예: 12000" required>
+            <small class="field-help">숫자만 입력하세요. 예: 12000</small>
+            {% if errors.amount %}
+                <span class="error-message">{{ errors.amount }}</span>
+            {% endif %}
+        </label>
+
+        <label>
+            사용처
+            <input id="place-input" type="text" name="place" value="{{ expense.place }}" placeholder="예: 스타벅스, GS25, 쿠팡" required>
+            <small class="field-help">사용처에 따라 카테고리가 자동 추천됩니다.</small>
+            {% if errors.place %}
+                <span class="error-message">{{ errors.place }}</span>
+            {% endif %}
+        </label>
+
+        <label>
+            카테고리
+            <select id="category-select" name="category" required>
+                <option value="">선택하세요</option>
+                {% for category in categories %}
+                    <option value="{{ category }}" {% if expense.category == category %}selected{% endif %}>{{ category }}</option>
+                {% endfor %}
+            </select>
+            {% if errors.category %}
+                <span class="error-message">{{ errors.category }}</span>
+            {% endif %}
+        </label>
+
+        <label>
+            결제수단
+            <select name="payment_method" required>
+                <option value="">선택하세요</option>
+                {% for payment_method in payment_methods %}
+                    <option value="{{ payment_method }}" {% if expense.payment_method == payment_method %}selected{% endif %}>{{ payment_method }}</option>
+                {% endfor %}
+            </select>
+            {% if errors.payment_method %}
+                <span class="error-message">{{ errors.payment_method }}</span>
+            {% endif %}
+        </label>
+
+        <label class="full-field">
+            메모
+            <textarea name="memo" rows="4" placeholder="선택사항입니다. 예: 친구와 점심">{{ expense.memo }}</textarea>
+        </label>
+
+        <div class="form-actions">
+            <button class="button primary" type="submit">{{ submit_label }}</button>
+            <a class="button" href="{{ url_for('expense_list') }}">취소</a>
+        </div>
+    </form>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    window.AUTO_CATEGORY_RULES = {{ auto_category_rules|safe }};
+</script>
+{% endblock %}
